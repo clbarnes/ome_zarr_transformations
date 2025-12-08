@@ -15,7 +15,7 @@ pub use scale::Scale;
 mod sequence;
 pub use sequence::{Sequence, SequenceBuilder};
 mod translate;
-pub use translate::Translate;
+pub use translate::Translation;
 mod coordinate;
 pub use coordinate::Coordinate;
 mod displacement;

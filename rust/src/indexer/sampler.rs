@@ -148,7 +148,7 @@ mod tests {
         init_logger();
         let extents = vec![3, 2];
         let ravel = row_base_coords(&extents);
-        let expected = vec![
+        let expected = [
             [0.0, 0.0],
             [0.0, 1.0],
             [1.0, 0.0],
@@ -166,7 +166,7 @@ mod tests {
         init_logger();
         let extents = vec![3, 2];
         let ravel = column_base_coords(&extents);
-        let expected = vec![
+        let expected = [
             [0.0, 0.0, 1.0, 1.0, 2.0, 2.0],
             [0.0, 1.0, 0.0, 1.0, 0.0, 1.0],
         ];

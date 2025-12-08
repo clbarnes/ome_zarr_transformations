@@ -71,12 +71,12 @@ mod tests {
         check_inverse_transform_bulk, check_inverse_transform_col, check_inverse_transform_coord,
         check_transform_bulk, check_transform_col,
     };
-    use crate::transforms::Translate;
+    use crate::transforms::Translation;
 
     fn make_transform() -> Bijection {
         Bijection::try_new(
-            Translate::try_new(&[1.0, 2.0, 3.0]).unwrap(),
-            Translate::try_new(&[-1.0, -2.0, -3.0]).unwrap(),
+            Translation::try_new(&[1.0, 2.0, 3.0]).unwrap(),
+            Translation::try_new(&[-1.0, -2.0, -3.0]).unwrap(),
         )
         .unwrap()
     }

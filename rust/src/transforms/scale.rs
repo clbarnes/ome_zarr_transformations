@@ -6,7 +6,9 @@ use crate::{ShortVec, Transformation};
 
 /// Multiply each coordinate value by a constant factor.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Scale(ShortVec<f64>);
+pub struct Scale {
+    scale: ShortVec<f64>,
+}
 
 impl Scale {
     pub fn try_new(scale: &[f64]) -> Result<Self, String> {
@@ -27,19 +29,21 @@ impl Scale {
                 return Err("Scale is zero".into());
             }
         }
-        Ok(Self(scale.to_smallvec()))
+        Ok(Self {
+            scale: scale.to_smallvec(),
+        })
     }
 }
 
 impl Transformation for Scale {
     fn transform_into(&self, pt: &[f64], buf: &mut [f64]) {
-        for ((o, p), s) in buf.iter_mut().zip(pt.iter()).zip(self.0.iter()) {
+        for ((o, p), s) in buf.iter_mut().zip(pt.iter()).zip(self.scale.iter()) {
             *o = s * p;
         }
     }
 
     fn column_transform_into(&self, columns: &[&[f64]], bufs: &mut [&mut [f64]]) {
-        for ((col_in, buf_in), s) in columns.iter().zip(bufs.iter_mut()).zip(self.0.iter()) {
+        for ((col_in, buf_in), s) in columns.iter().zip(bufs.iter_mut()).zip(self.scale.iter()) {
             for (c, b) in col_in.iter().zip(buf_in.iter_mut()) {
                 *b = c * s;
             }
@@ -47,19 +51,21 @@ impl Transformation for Scale {
     }
 
     fn invert(&self) -> Option<Arc<dyn Transformation>> {
-        Some(Arc::new(Scale(self.0.iter().map(|s| 1.0 / s).collect())))
+        Some(Arc::new(Scale {
+            scale: self.scale.iter().map(|s| 1.0 / s).collect(),
+        }))
     }
 
     fn input_ndim(&self) -> usize {
-        self.0.len()
+        self.scale.len()
     }
 
     fn output_ndim(&self) -> usize {
-        self.0.len()
+        self.scale.len()
     }
 
     fn is_identity(&self) -> bool {
-        self.0.iter().all(|s| *s == 1.0)
+        self.scale.iter().all(|s| *s == 1.0)
     }
 }
 

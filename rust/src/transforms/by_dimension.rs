@@ -325,14 +325,18 @@ mod tests {
     };
     use crate::{
         Transformation, as_muts, as_refs,
-        transforms::{Scale, Translate},
+        transforms::{Scale, Translation},
         vec_of_vec,
     };
 
     fn make_transform() -> ByDimension {
         let mut builder = ByDimension::builder(3, 3);
         builder
-            .add_transform(Translate::try_new(&[-1.0, 2.0]).unwrap(), &[0, 2], &[1, 0])
+            .add_transform(
+                Translation::try_new(&[-1.0, 2.0]).unwrap(),
+                &[0, 2],
+                &[1, 0],
+            )
             .unwrap()
             .add_transform(Scale::try_new(&[100.0]).unwrap(), &[1], &[2])
             .unwrap();

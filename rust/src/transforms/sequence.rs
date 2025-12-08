@@ -201,12 +201,12 @@ mod tests {
         check_inverse_transform_bulk, check_inverse_transform_col, check_inverse_transform_coord,
         check_transform_bulk, check_transform_col,
     };
-    use crate::transforms::{Scale, Translate};
+    use crate::transforms::{Scale, Translation};
 
     fn make_transform() -> Sequence {
         Sequence::try_new(vec![
             Arc::new(Scale::try_new(&[1.0, 0.5, 2.0]).unwrap()),
-            Arc::new(Translate::try_new(&[10.0, -6.0, 0.5]).unwrap()),
+            Arc::new(Translation::try_new(&[10.0, -6.0, 0.5]).unwrap()),
         ])
         .unwrap()
     }

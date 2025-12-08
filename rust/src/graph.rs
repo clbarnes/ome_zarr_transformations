@@ -237,7 +237,7 @@ impl<C: std::hash::Hash + Eq + Clone> TransformGraph<C> {
 mod tests {
     use std::sync::Arc;
 
-    use crate::{TransformGraph, Transformation, transforms::Translate};
+    use crate::{TransformGraph, Transformation, transforms::Translation};
 
     /// ```text
     /// a <==> b <==> c
@@ -248,7 +248,7 @@ mod tests {
         tg.add_edge(
             "a",
             "b",
-            Arc::new(Translate::try_new(&[1.0, 2.0]).unwrap()),
+            Arc::new(Translation::try_new(&[1.0, 2.0]).unwrap()),
             1.0,
             true,
         )
@@ -256,7 +256,7 @@ mod tests {
         tg.add_edge(
             "b",
             "c",
-            Arc::new(Translate::try_new(&[10.0, 20.0]).unwrap()),
+            Arc::new(Translation::try_new(&[10.0, 20.0]).unwrap()),
             1.0,
             true,
         )
@@ -264,7 +264,7 @@ mod tests {
         tg.add_edge(
             "b",
             "d",
-            Arc::new(Translate::try_new(&[100.0, 200.0]).unwrap()),
+            Arc::new(Translation::try_new(&[100.0, 200.0]).unwrap()),
             1.0,
             false,
         )

@@ -1,7 +1,7 @@
 use criterion::{Criterion, criterion_group, criterion_main};
 use faer::rand::{Rng, SeedableRng, rngs::SmallRng};
 use ome_zarr_transformations::transforms::{
-    Affine, Bijection, ByDimension, Identity, MapAxis, Rotation, Scale, Sequence, Translate,
+    Affine, Bijection, ByDimension, Identity, MapAxis, Rotation, Scale, Sequence, Translation,
 };
 use ome_zarr_transformations::{Matrix, Transformation};
 use std::{hint::black_box, sync::Arc};
@@ -94,6 +94,7 @@ impl<'c> Bencher<'c> {
             .bench_function(&format!("{}[coord]", self.name), |b| {
                 b.iter(|| {
                     for pt in coords.iter() {
+                        #[allow(clippy::unit_arg)]
                         black_box(t.transform_into(pt, &mut out));
                     }
                 })
@@ -105,6 +106,7 @@ impl<'c> Bencher<'c> {
         self.criterion
             .bench_function(&format!("{}[bulk]", self.name), |b| {
                 b.iter(|| {
+                    #[allow(clippy::unit_arg)]
                     black_box(t.bulk_transform_into(&coord_refs, &mut bulk_refs));
                 })
             });
@@ -117,6 +119,7 @@ impl<'c> Bencher<'c> {
         self.criterion
             .bench_function(&format!("{}[column]", self.name), |b| {
                 b.iter(|| {
+                    #[allow(clippy::unit_arg)]
                     black_box(t.column_transform_into(&col_refs, &mut out_refs));
                 })
             });
@@ -143,7 +146,7 @@ fn scale(c: &mut Criterion) {
 
 fn translate(c: &mut Criterion) {
     let mut bencher = Bencher::new(stringify!(Translate), c);
-    let t = Translate::try_new(&[2.0, 3.0, 4.0]).unwrap();
+    let t = Translation::try_new(&[2.0, 3.0, 4.0]).unwrap();
     bencher.coords(&t);
 }
 
