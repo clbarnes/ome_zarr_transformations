@@ -432,12 +432,18 @@ mod tests {
     fn test_inverse_random() {
         let mut rng = new_rng();
         for ndim in 1..=6 {
-            let data: Vec<f64> = (0..ndim * ndim).map(|_| rng.random::<f64>() * 10.0).collect();
+            let data: Vec<f64> = (0..ndim * ndim)
+                .map(|_| rng.random::<f64>() * 10.0)
+                .collect();
             let a = Matrix::try_new(data, ndim).unwrap();
             let inv = a.inverse().unwrap();
             let product = &inv * &a;
             let identity = Matrix::new_identity(ndim);
-            assert_ulps_eq!(product.data.as_slice(), identity.data.as_slice(), epsilon = 1e-10);
+            assert_ulps_eq!(
+                product.data.as_slice(),
+                identity.data.as_slice(),
+                epsilon = 1e-10
+            );
         }
     }
 
@@ -463,7 +469,11 @@ mod tests {
         assert_eq!((l.nrows(), l.ncols()), (2, 3));
         let product = &l * &a;
         let identity = Matrix::new_identity(2);
-        assert_ulps_eq!(product.data.as_slice(), identity.data.as_slice(), epsilon = 1e-10);
+        assert_ulps_eq!(
+            product.data.as_slice(),
+            identity.data.as_slice(),
+            epsilon = 1e-10
+        );
     }
 
     #[test]

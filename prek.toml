@@ -1,0 +1,49 @@
+exclude = '^(target|tmp|data)/'
+
+[[repos]]
+repo = "builtin"
+hooks = [
+    { id = "trailing-whitespace", args = [
+        "--markdown-linebreak-ext=md",
+    ] },
+    { id = "end-of-file-fixer" },
+    { id = "mixed-line-ending", args = [
+        "--fix=lf",
+    ] },
+    { id = "check-toml" },
+    { id = "check-yaml" },
+    { id = "check-merge-conflict" },
+    { id = "check-case-conflict" },
+    { id = "check-added-large-files", args = [
+        "--maxkb=1024",
+    ] },
+    { id = "detect-private-key" },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "cargo-fmt"
+name = "cargo fmt"
+language = "system"
+entry = "cargo fmt --all -- --check"
+types = ["rust"]
+pass_filenames = false
+
+[[repos.hooks]]
+id = "cargo-clippy"
+name = "cargo clippy"
+language = "system"
+entry = "cargo clippy --workspace --all-targets --all-features -- -D warnings"
+files = '(\.rs|Cargo\.toml|Cargo\.lock)$'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "cargo-test"
+name = "cargo test"
+language = "system"
+entry = "cargo test --workspace --all-features"
+files = '(\.rs|Cargo\.toml|Cargo\.lock)$'
+pass_filenames = false
+stages = ["pre-push"]

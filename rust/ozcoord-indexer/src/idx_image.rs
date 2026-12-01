@@ -1,6 +1,5 @@
-use image::{GenericImageView, Pixel};
 use crate::value::BoundedIndex;
-
+use image::{GenericImageView, Pixel};
 
 pub struct ImageWrapper<T, Im, Px>
 where

@@ -1,6 +1,5 @@
-use ndarray::{ArrayD, ArrayRefD, ArrayViewD};
 use crate::value::BoundedIndex;
-
+use ndarray::{ArrayD, ArrayRefD, ArrayViewD};
 
 pub struct ArrayRefWrapper<T: Copy>(pub ArrayRefD<T>);
 

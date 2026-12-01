@@ -68,7 +68,8 @@ mod tests {
         Matrix,
         tests::{
             check_inverse_transform_bulk, check_inverse_transform_col,
-            check_inverse_transform_coord, check_to_affine, check_transform_bulk, check_transform_col,
+            check_inverse_transform_coord, check_to_affine, check_transform_bulk,
+            check_transform_col,
         },
     };
 

@@ -174,7 +174,8 @@ mod tests {
         Matrix, Transformation,
         tests::{
             COORDS_3D_1000, check_inverse_transform_bulk, check_inverse_transform_col,
-            check_inverse_transform_coord, check_to_affine, check_transform_bulk, check_transform_col,
+            check_inverse_transform_coord, check_to_affine, check_transform_bulk,
+            check_transform_col,
         },
     };
     use approx::assert_relative_eq;
