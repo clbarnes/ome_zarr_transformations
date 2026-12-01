@@ -240,6 +240,82 @@ impl Matrix {
         true
     }
 
+    /// Exact inverse of a square, non-singular matrix.
+    ///
+    /// Uses Gauss-Jordan elimination with partial pivoting.
+    /// Returns `None` if the matrix is not square,
+    /// or if it is singular (or numerically close to it).
+    pub fn inverse(&self) -> Option<Matrix> {
+        if self.nrows != self.ncols {
+            return None;
+        }
+        let n = self.nrows;
+        let mut a = self.data.clone();
+        let mut inv = Matrix::new_identity(n).data;
+
+        // pivots smaller than this, relative to the largest entry, count as zero
+        let scale = self.data.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let tol = scale * (n as f64) * f64::EPSILON;
+
+        for col in 0..n {
+            let pivot_row = (col..n)
+                .max_by(|&r1, &r2| a[r1 * n + col].abs().total_cmp(&a[r2 * n + col].abs()))?;
+            let pivot = a[pivot_row * n + col];
+            if pivot.abs() <= tol {
+                return None;
+            }
+            if pivot_row != col {
+                for c in 0..n {
+                    a.swap(col * n + c, pivot_row * n + c);
+                    inv.swap(col * n + c, pivot_row * n + c);
+                }
+            }
+            for c in 0..n {
+                a[col * n + c] /= pivot;
+                inv[col * n + c] /= pivot;
+            }
+            for r in 0..n {
+                if r == col {
+                    continue;
+                }
+                let factor = a[r * n + col];
+                if factor == 0.0 {
+                    continue;
+                }
+                for c in 0..n {
+                    a[r * n + c] -= factor * a[col * n + c];
+                    inv[r * n + c] -= factor * inv[col * n + c];
+                }
+            }
+        }
+        Some(Matrix {
+            data: inv,
+            nrows: n,
+            ncols: n,
+        })
+    }
+
+    /// Left inverse `L` such that `L * self = I`.
+    ///
+    /// - For a square matrix, this is the exact [Matrix::inverse].
+    /// - For a tall matrix (more rows than columns) with full column rank,
+    ///   this is the Moore-Penrose pseudoinverse `(AᵀA)⁻¹Aᵀ`.
+    ///
+    /// Returns `None` for wide matrices (no left inverse exists)
+    /// and for rank-deficient ones.
+    pub fn left_inverse(&self) -> Option<Matrix> {
+        if self.nrows == self.ncols {
+            return self.inverse();
+        }
+        if self.nrows < self.ncols {
+            return None;
+        }
+        let at = self.transpose();
+        // AᵀA is invertible iff A has full column rank
+        let ata_inv = at.try_matmul_matrix(self).ok()?.inverse()?;
+        ata_inv.try_matmul_matrix(&at).ok()
+    }
+
     pub fn determinant(&self) -> Result<f64, String> {
         if self.nrows() != self.ncols() {
             return Err("MatrixGet: determinant only defined for square matrices".to_string());
@@ -350,6 +426,54 @@ mod tests {
 
     fn new_rng() -> SmallRng {
         SmallRng::seed_from_u64(1991)
+    }
+
+    #[test_log::test]
+    fn test_inverse_random() {
+        let mut rng = new_rng();
+        for ndim in 1..=6 {
+            let data: Vec<f64> = (0..ndim * ndim).map(|_| rng.random::<f64>() * 10.0).collect();
+            let a = Matrix::try_new(data, ndim).unwrap();
+            let inv = a.inverse().unwrap();
+            let product = &inv * &a;
+            let identity = Matrix::new_identity(ndim);
+            assert_ulps_eq!(product.data.as_slice(), identity.data.as_slice(), epsilon = 1e-10);
+        }
+    }
+
+    #[test]
+    fn test_inverse_singular() {
+        // second row is twice the first
+        let a = Matrix::try_new(vec![1.0, 2.0, 2.0, 4.0], 2).unwrap();
+        assert!(a.inverse().is_none());
+        assert!(a.left_inverse().is_none());
+    }
+
+    #[test]
+    fn test_inverse_non_square() {
+        let a = Matrix::try_new(vec![1.0; 6], 3).unwrap();
+        assert!(a.inverse().is_none());
+    }
+
+    #[test]
+    fn test_left_inverse_tall() {
+        // 3x2 with full column rank
+        let a = Matrix::try_new(vec![1.0, 2.0, 0.0, 1.0, 3.0, -1.0], 2).unwrap();
+        let l = a.left_inverse().unwrap();
+        assert_eq!((l.nrows(), l.ncols()), (2, 3));
+        let product = &l * &a;
+        let identity = Matrix::new_identity(2);
+        assert_ulps_eq!(product.data.as_slice(), identity.data.as_slice(), epsilon = 1e-10);
+    }
+
+    #[test]
+    fn test_left_inverse_wide_or_rank_deficient() {
+        // 2x3: no left inverse exists
+        let wide = Matrix::try_new(vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0], 3).unwrap();
+        assert!(wide.left_inverse().is_none());
+        // 3x2 with identical columns: rank 1
+        let deficient = Matrix::try_new(vec![1.0, 1.0, 2.0, 2.0, 3.0, 3.0], 2).unwrap();
+        assert!(deficient.left_inverse().is_none());
     }
 
     #[test_log::test]

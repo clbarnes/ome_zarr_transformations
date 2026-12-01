@@ -49,20 +49,36 @@ impl Transformation for ProjectAxis {
         }
     }
 
+    /// Succeeds if no input dimensions are dropped,
+    /// i.e. the transformation only reorders inputs and/or creates new zero-valued outputs.
+    ///
+    /// The inverse drops the created outputs again.
+    /// This is the same rule as [Affine](crate::transforms::Affine)'s invert,
+    /// as such a ProjectAxis has a full-column-rank matrix:
+    /// `inverse(forward(x)) == x` holds,
+    /// and any values in the created dimensions are discarded (least squares).
+    ///
+    /// Returns `None` if any input is dropped,
+    /// as those values cannot be recovered.
     fn invert(&self) -> Option<std::sync::Arc<dyn Transformation>> {
-        let new_input_ndim = self.output_ndim();
+        let persisted = self.output_indices.iter().filter(|o| o.is_some()).count();
+        if persisted != self.input_ndim {
+            return None;
+        }
 
-        let mut b = Self::builder(new_input_ndim);
-        b.created_outputs.extend(0..self.input_ndim);
-        for (i, o) in self.output_indices.iter().enumerate() {
-            if let Some(input_idx) = o {
-                b.created_outputs.remove(input_idx);
-            } else {
-                b.dropped_inputs.insert(i);
+        // new output `input_idx` is read from old output `out_idx`
+        let mut inv_output_indices: ShortVec<Option<usize>> =
+            smallvec::smallvec![None; self.input_ndim];
+        for (out_idx, input_idx) in self.output_indices.iter().enumerate() {
+            if let Some(input_idx) = input_idx {
+                inv_output_indices[*input_idx] = Some(out_idx);
             }
         }
 
-        Some(std::sync::Arc::new(b.build()))
+        Some(std::sync::Arc::new(Self {
+            input_ndim: self.output_ndim(),
+            output_indices: inv_output_indices,
+        }))
     }
 
     fn is_identity(&self) -> bool {
@@ -176,7 +192,10 @@ impl ProjectAxisBuilder {
 #[cfg(test)]
 mod tests {
     use super::ProjectAxis;
-    use crate::{Transformation, tests::check_to_affine};
+    use crate::{
+        Transformation,
+        tests::{COORDS_3D_1000, check_to_affine},
+    };
 
     #[test_log::test]
     fn test_to_affine_drop_and_create() {
@@ -197,5 +216,48 @@ mod tests {
         let t = ProjectAxis::builder(3).drop_inputs([0]).unwrap().build();
         assert_eq!((t.input_ndim(), t.output_ndim()), (3, 2));
         check_to_affine(t);
+    }
+
+    #[test]
+    fn test_inverse_dropped_input_is_none() {
+        let t = ProjectAxis::builder(3).drop_inputs([0]).unwrap().build();
+        assert!(t.invert().is_none());
+        let t = ProjectAxis::builder(3)
+            .drop_inputs([1])
+            .unwrap()
+            .create_outputs([0])
+            .unwrap()
+            .build();
+        assert!(t.invert().is_none());
+    }
+
+    #[test]
+    fn test_inverse_created_outputs() {
+        // 2D -> 4D: create outputs 0 and 2
+        let t = ProjectAxis::builder(2)
+            .create_outputs([0, 2])
+            .unwrap()
+            .build();
+        assert_eq!((t.input_ndim(), t.output_ndim()), (2, 4));
+        let inv = t.invert().unwrap();
+        assert_eq!((inv.input_ndim(), inv.output_ndim()), (4, 2));
+
+        let mut mid = [f64::NAN; 4];
+        let mut back = [f64::NAN; 2];
+        for pt in COORDS_3D_1000.iter() {
+            let pt = &pt[..2];
+            t.transform_into(pt, &mut mid);
+            inv.transform_into(&mid, &mut back);
+            assert_eq!(pt, back.as_slice());
+        }
+
+        // the inverse matches the pseudoinverse of the forward matrix
+        let pinv = t.to_affine().unwrap().invert().unwrap();
+        let y = [9.0, 1.0, -7.0, 2.0];
+        let (mut a, mut b) = ([f64::NAN; 2], [f64::NAN; 2]);
+        inv.transform_into(&y, &mut a);
+        pinv.transform_into(&y, &mut b);
+        assert_eq!(a, b);
+        assert_eq!(a, [1.0, 2.0]);
     }
 }
