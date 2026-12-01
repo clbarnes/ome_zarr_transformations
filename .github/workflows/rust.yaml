@@ -4,7 +4,7 @@ name: "rust crate"
 defaults:
   run:
     shell: bash
-    working-directory: rust
+    working-directory: rust/ozcoord
 
 jobs:
   lint:

@@ -1,0 +1,24 @@
+[package]
+name = "ozcoord-indexer"
+version = "0.1.0"
+edition = "2024"
+description = "Index into arrays through ozcoord transformations"
+
+[dependencies]
+image = { version = "0.25.9", optional = true }
+ndarray = { version = "0.17.1", optional = true }
+ozcoord = { path = "../ozcoord" }
+smallvec = { workspace = true }
+
+[dev-dependencies]
+env_logger = "0.11.8"
+log = { workspace = true }
+test-log = "0.2.21"
+
+[features]
+ndarray = ["dep:ndarray"]
+image = ["dep:image"]
+
+[[example]]
+name = "image"
+required-features = ["image"]
